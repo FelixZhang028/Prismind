@@ -4,9 +4,16 @@ import {
   backupNow, closedLoopStatus, dailyUpdateStatus, dataJobLog, dataJobs, runDailyUpdate, startDataJob, stopDataJob, systemStatus,
 } from '../api.js'
 import { bytes, localDate, number, time } from '../format.js'
+import {
+  actionGapSummary,
+  barGapSummary,
+  indexConstituentsSummary,
+  indicatorSummary,
+  industrySummary,
+  settlementGapSummary,
+} from '../dataDiagnostics.js'
 
-// 数据更新：服务器空间、每天自动更新的每一步、财务数据、下载历史数据、后台任务和日志、备份。
-// 更新单只股票等更细的操作仍在功能台的“数据更新”页。
+// 数据运维：服务器空间、每天自动更新、数据体检与缺口一键修复、财务数据、历史数据下载、后台任务日志与备份。
 defineProps({ siteBase: { type: String, default: '' } })
 const emit = defineEmits(['notify'])
 const daily = ref(null)
@@ -102,6 +109,23 @@ async function runNow() {
   await act('daily', async () => {
     await runDailyUpdate()
     emit('notify', '已开始今天的更新')
+  })
+}
+
+// ---------- 数据体检与缺口一键修复 ----------
+const settlementGapText = computed(() => settlementGapSummary(loop.value?.settlement_gaps))
+const barGapText = computed(() => barGapSummary(loop.value?.bar_gaps))
+const actionGaps = computed(() => loop.value?.action_gaps || null)
+const actionGapText = computed(() => actionGapSummary(actionGaps.value))
+const indicatorText = computed(() => indicatorSummary(loop.value?.indicators))
+const industryText = computed(() => industrySummary(loop.value?.industry))
+const indexConstituentsLines = computed(() => indexConstituentsSummary(loop.value?.index_constituents))
+
+async function runMaintenanceJob(name, datasets, message) {
+  if (!loop.value?.bars_min) return emit('notify', '本地还没有行情，请先下载行情')
+  await act(name, async () => {
+    await startDataJob({ start_date: loop.value.bars_min, end_date: localDate(), datasets })
+    emit('notify', message)
   })
 }
 
@@ -255,6 +279,107 @@ const stepMark = { done: '✓', failed: '✗', skipped: '–' }
       </div>
     </section>
 
+    <!-- 数据体检与缺口修复 -->
+    <section v-if="loop" class="glass rounded-2xl p-5" aria-label="数据体检与缺口修复">
+      <div class="flex flex-wrap items-center gap-3">
+        <h2 class="text-sm font-semibold text-white">数据体检与缺口修复</h2>
+        <span class="text-xs text-slate-500">本地行情 {{ loop.bars_min || '—' }} ~ {{ loop.bars_max || '—' }} · {{ number(loop.bars_symbols) }} 只股票</span>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <!-- 退市结算 -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-sm"
+          :class="settlementGapText ? 'border-amber-400/35 bg-amber-500/10' : 'border-white/10 bg-white/5'"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="font-medium" :class="settlementGapText ? 'text-amber-200' : 'text-emerald-300'">
+              {{ settlementGapText ? '! 有退市股票缺少结算记录' : `✓ 退市结算完整（已记录 ${number(loop.settlement_rows)} 条）` }}
+            </p>
+            <p v-if="settlementGapText" class="mt-1 text-xs leading-relaxed text-slate-200">{{ settlementGapText }}</p>
+          </div>
+          <button
+            v-if="settlementGapText"
+            type="button"
+            :disabled="busy === 'derived' || Boolean(running)"
+            class="shrink-0 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50"
+            @click="runMaintenanceJob('derived', ['derived'], '已启动重新生成退市结算')"
+          >
+            {{ running ? '有任务在运行' : busy === 'derived' ? '启动中…' : '重新生成退市结算' }}
+          </button>
+        </div>
+
+        <!-- 行情完整度 -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-sm"
+          :class="barGapText ? 'border-amber-400/35 bg-amber-500/10' : 'border-white/10 bg-white/5'"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="font-medium" :class="barGapText ? 'text-amber-200' : 'text-emerald-300'">
+              {{ barGapText ? '! 有股票的行情不完整' : '✓ 日线行情起止完整，无缺失缺口' }}
+            </p>
+            <p v-if="barGapText" class="mt-1 text-xs leading-relaxed text-slate-200">{{ barGapText }}</p>
+          </div>
+          <button
+            v-if="barGapText"
+            type="button"
+            :disabled="busy === 'bar_gaps' || Boolean(running)"
+            class="shrink-0 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-1.5 text-xs font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50"
+            @click="runMaintenanceJob('bar_gaps', ['bar_gaps'], '已启动补全行情缺口')"
+          >
+            {{ running ? '有任务在运行' : busy === 'bar_gaps' ? '启动中…' : '补全行情缺口' }}
+          </button>
+        </div>
+
+        <!-- 分红送转缺口 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-3.5 text-sm">
+          <div class="min-w-0 flex-1">
+            <p class="font-medium" :class="actionGapText ? 'text-slate-200' : 'text-emerald-300'">
+              {{ actionGapText ? '分红送转记录缺口' : `✓ 分红送转记录完整（共 ${number(loop.corporate_action_rows)} 条）` }}
+            </p>
+            <p v-if="actionGapText" class="mt-1 text-xs leading-relaxed text-slate-300">{{ actionGapText }}</p>
+          </div>
+          <button
+            v-if="actionGaps?.to_check"
+            type="button"
+            :disabled="busy === 'action_gaps' || Boolean(running)"
+            :class="button"
+            @click="runMaintenanceJob('action_gaps', ['action_gaps'], '已启动补查分红送转记录')"
+          >
+            {{ running ? '有任务在运行' : busy === 'action_gaps' ? '启动中…' : '补全分红送转' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 衍生覆盖概览 -->
+      <div class="mt-4 grid gap-3 text-xs sm:grid-cols-3">
+        <div class="rounded-xl border border-white/10 bg-white/5 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-white">估值与换手率</span>
+            <button v-if="loop.indicators?.missing_symbols > 0" type="button" :disabled="busy === 'indicators' || Boolean(running)" class="text-indigo-300 hover:text-indigo-200 disabled:opacity-50" @click="runMaintenanceJob('indicators', ['indicators'], '已启动补全估值与换手率')">补全</button>
+          </div>
+          <p class="mt-1.5 leading-relaxed text-slate-400">{{ indicatorText || '—' }}</p>
+        </div>
+        <div class="rounded-xl border border-white/10 bg-white/5 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-white">行业分类</span>
+            <button type="button" :disabled="busy === 'industry' || Boolean(running)" class="text-indigo-300 hover:text-indigo-200 disabled:opacity-50" @click="runMaintenanceJob('industry', ['industry'], '已启动更新行业分类')">更新</button>
+          </div>
+          <p class="mt-1.5 leading-relaxed text-slate-400">{{ industryText || '—' }}</p>
+        </div>
+        <div class="rounded-xl border border-white/10 bg-white/5 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-white">指数历史成分股</span>
+            <button type="button" :disabled="busy === 'index_constituents' || Boolean(running)" class="text-indigo-300 hover:text-indigo-200 disabled:opacity-50" @click="runMaintenanceJob('index_constituents', ['index_constituents'], '已启动更新指数成分股')">更新</button>
+          </div>
+          <div class="mt-1.5 space-y-0.5 leading-relaxed text-slate-400">
+            <p v-for="line in indexConstituentsLines" :key="line">{{ line }}</p>
+            <p v-if="!indexConstituentsLines.length">—</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 财务数据 -->
     <section class="glass rounded-2xl p-5" aria-label="财务数据">
       <div class="flex flex-wrap items-center gap-3">
@@ -313,7 +438,7 @@ const stepMark = { done: '✓', failed: '✗', skipped: '–' }
     <section class="glass rounded-2xl p-5" aria-label="最近的后台任务">
       <div class="flex flex-wrap items-center gap-3">
         <h2 class="text-sm font-semibold text-white">最近的后台任务</h2>
-        <a :href="`${siteBase}/app.html?view=data-update`" class="ml-auto text-xs text-indigo-300 no-underline hover:text-indigo-200">更新单只股票等 → 功能台的数据更新页</a>
+        <a :href="`${siteBase}/app.html?view=data-update`" class="ml-auto text-xs text-indigo-300 no-underline hover:text-indigo-200">股票池细粒度更新 / XTick → 高级数据工具</a>
       </div>
       <div class="mt-4 overflow-x-auto">
         <table :class="tableClass" class="min-w-[760px]">
