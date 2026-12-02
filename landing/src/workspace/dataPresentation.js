@@ -72,6 +72,17 @@ export function actionGapSummary(status) {
   return `${head}BaoStock 也没有这些记录，多半是配股：回测时如果持有，会按复权因子推算，并在结果里写明。`
 }
 
+// 退市结算缺口，一句话；没有时返回空串。status 来自闭环状态接口的 settlement_gaps。
+export function settlementGapSummary(status) {
+  if (!status?.symbols) return ''
+  const number = (value) => Number(value || 0).toLocaleString('zh-CN')
+  const first = (status.examples || [])[0]
+  const example = first
+    ? `例如${first.name ? `${first.name}（${first.symbol}）` : first.symbol}（退市日 ${first.delist_date}）。`
+    : ''
+  return `有 ${number(status.symbols)} 只已退市且本地有行情的股票缺少有效退市结算记录，回测持有到退市后会报错。${example}`
+}
+
 // 指数历史成分股的覆盖情况，每个指数一句话。status 来自闭环状态接口的 index_constituents。
 export function indexConstituentsSummary(status) {
   return (status || []).map((item) => {

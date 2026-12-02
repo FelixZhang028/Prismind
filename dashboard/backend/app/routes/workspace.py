@@ -929,17 +929,52 @@ def _scope_note(universe: str) -> str:
 
 
 # 引擎英文报错 -> 中文提示（避免把 "No daily bars available for backtest" 直接抛给用户）
+# 面向普通用户，不引导其操作仅管理员可见的「数据管理」；同时保留具体股票代码与日期便于核对。
 _ENGINE_ERROR_MESSAGES = {
-    "No daily bars available for backtest": "本地没有所选区间的日线数据，请先在数据管理中下载行情。",
-    "No trading calendar data in requested range": "所选区间没有交易日历数据，请先在数据管理中下载数据。",
-    "MISSING_CORPORATE_ACTION": "有股票在回测期间发生除权除息但缺少分红明细，请在数据管理中更新公司行为数据。",
-    "INVALID_CORPORATE_ACTION_DATE": "公司行为日期不在交易日历中，请更新交易日历数据。",
-    "MISSING_DELISTING_SETTLEMENT": "有股票退市但缺少退市结算数据，请在数据管理中更新退市信息。",
+    "No daily bars available for backtest": "本地没有所选区间的日线数据，数据由平台统一维护，请联系管理员或调整回测区间。",
+    "No trading calendar data in requested range": "所选区间没有交易日历数据，数据由平台统一维护，请联系管理员或调整回测区间。",
+    "MISSING_CORPORATE_ACTION": "有股票在回测期间发生除权除息但缺少分红明细，数据由平台统一维护，请反馈管理员补齐或调整回测区间。",
+    "INVALID_CORPORATE_ACTION_DATE": "公司行为日期不在交易日历中，数据由平台统一维护，请反馈管理员核对。",
+    "MISSING_DELISTING_SETTLEMENT": "有股票退市但平台缺少退市结算数据，数据由平台统一维护，请反馈管理员补齐或调整回测区间。",
     "MISSING_EQUITY": "净值记录缺少账户权益数据。",
-    "MISSING_ADJ_FACTOR": "缺少复权因子数据，请在数据管理中下载复权数据。",
+    "MISSING_ADJ_FACTOR": "缺少复权因子数据，数据由平台统一维护，请反馈管理员补齐。",
 }
 
 import re as _re
+
+_SYMBOL_RE = _re.compile(r"\b(\d{6}\.(?:SH|SZ|BJ))\b")
+
+
+def _enrich_symbol_names(text: str) -> str:
+    """把错误信息里的股票代码补充中文简称（读不到主表时原样保留）。"""
+
+    if not text or not _SYMBOL_RE.search(text):
+        return text
+    try:
+        names = security_names()
+    except Exception:  # noqa: BLE001 - 单测或无本地主表时直接跳过
+        return text
+    if not names:
+        return text
+
+    def _replace(match: _re.Match[str]) -> str:
+        code = match.group(1)
+        name = names.get(code)
+        if not name or f"{code} {name}" in text or f"{code}（{name}）" in text:
+            return code
+        return f"{code} {name}"
+
+    return _SYMBOL_RE.sub(_replace, text)
+
+
+def _extract_code_detail(text: str, code: str) -> str:
+    match = _re.search(rf"{_re.escape(code)}[:：]\s*(.+)", text)
+    if not match:
+        return ""
+    detail = _sanitize_detail(Exception(match.group(1)))
+    if detail == "操作失败，请检查输入或稍后重试":
+        return ""
+    return _enrich_symbol_names(detail)
 
 
 def _sanitize_detail(exc: Exception) -> str:
@@ -966,10 +1001,25 @@ def _sanitize_detail(exc: Exception) -> str:
 
 def _friendly_engine_error(exc: Exception) -> str:
     text = str(exc)
+    if "MISSING_DELISTING_SETTLEMENT" in text:
+        detail = _extract_code_detail(text, "MISSING_DELISTING_SETTLEMENT")
+        if detail:
+            return f"股票 {detail} 退市但平台缺少退市结算数据，数据由平台统一维护，请反馈管理员补齐或暂时调整回测区间避开该日期。"
+        return _ENGINE_ERROR_MESSAGES["MISSING_DELISTING_SETTLEMENT"]
+    if "MISSING_CORPORATE_ACTION" in text:
+        detail = _extract_code_detail(text, "MISSING_CORPORATE_ACTION")
+        if detail:
+            return f"有股票在回测期间发生除权除息但缺少分红明细（{detail}），数据由平台统一维护，请反馈管理员补齐或调整回测区间。"
+        return _ENGINE_ERROR_MESSAGES["MISSING_CORPORATE_ACTION"]
+    if "INVALID_CORPORATE_ACTION_DATE" in text:
+        detail = _extract_code_detail(text, "INVALID_CORPORATE_ACTION_DATE")
+        if detail:
+            return f"公司行为日期不在交易日历中（{detail}），数据由平台统一维护，请反馈管理员核对。"
+        return _ENGINE_ERROR_MESSAGES["INVALID_CORPORATE_ACTION_DATE"]
     for english, chinese in _ENGINE_ERROR_MESSAGES.items():
         if english in text:
             return chinese
-    return f"回测失败：{_sanitize_detail(exc)}"
+    return f"回测失败：{_enrich_symbol_names(_sanitize_detail(exc))}"
 
 
 class FactorEvalIn(BaseModel):

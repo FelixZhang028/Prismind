@@ -19,6 +19,25 @@ export const CATEGORY_STYLE = {
 
 export const CHANGELOG_ENTRIES = [
   {
+    id: '2026-12-02-delisting-settlement-errors-and-builder',
+    date: '2026-12-02',
+    title: '退市结算报错补充具体股票与日期、修复停牌退市股漏生成结算记录',
+    items: [
+      {
+        category: 'improve',
+        summary: '回测遇到退市结算或分红明细缺失时，报错明确列出股票代码、简称、退市日与触发日',
+        detail: '不再吞掉具体标的与发生日期，同时将提示语统一为平台维护口径，不再引导普通用户自行操作数据管理。',
+        action: { label: '去策略回测查看', view: 'backtest-review' },
+      },
+      {
+        category: 'fix',
+        summary: '修复退市前停牌空收盘价导致整只退市股漏写入退市结算表的问题，并新增退市结算缺口体检',
+        detail: '生成退市结算表时先过滤有效正收盘价再取最后交易日，避免个别退市股缺失结算价；数据运维页同步新增退市结算缺口提示与一键重建入口。',
+        action: { label: '去数据说明查看', view: 'data-guide' },
+      },
+    ],
+  },
+  {
     id: '2026-11-26-paper-initial-rebalance-and-next-date',
     date: '2026-11-26',
     title: '模拟账户支持开户首日建仓并展示下次调仓日期、修复浅色模式因子名发白',

@@ -279,15 +279,23 @@ class BacktestEngine:
                 delisted = delist_dates.get(symbol)
                 if pd.isna(delisted) or delisted is None or pd.Timestamp(trade_date) <= delisted:
                     continue
+                delist_iso = pd.Timestamp(delisted).date().isoformat()
+                trade_iso = trade_date.isoformat()
                 record = settlement_rows.get(symbol)
                 if record is None:
-                    raise BacktestValidityError(f"MISSING_DELISTING_SETTLEMENT: {symbol}")
+                    raise BacktestValidityError(
+                        f"MISSING_DELISTING_SETTLEMENT: {symbol}（退市日 {delist_iso}，回测触发日 {trade_iso}）"
+                    )
                 settlement_day = pd.Timestamp(record["settlement_date"])
                 if settlement_day > pd.Timestamp(trade_date):
-                    raise BacktestValidityError(f"退市后至结算前估值未提供：{symbol}")
+                    raise BacktestValidityError(
+                        f"退市后至结算前估值未提供：{symbol}（退市日 {delist_iso}，结算日 {settlement_day.date().isoformat()}，回测触发日 {trade_iso}）"
+                    )
                 cash_per_share = float(record["cash_per_share"])
                 if not isfinite(cash_per_share) or cash_per_share < 0:
-                    raise BacktestValidityError(f"退市结算价格无效：{symbol}")
+                    raise BacktestValidityError(
+                        f"退市结算价格无效：{symbol}（退市日 {delist_iso}，回测触发日 {trade_iso}）"
+                    )
                 account.cash += account.positions.pop(symbol).quantity * cash_per_share
                 tracked_qty.pop(symbol, None)
                 position_adj_cost.pop(symbol, None)

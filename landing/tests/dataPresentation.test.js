@@ -132,3 +132,16 @@ test('找不到分红送转记录的复权因子变化用一句话说明', async
   assert.equal(actionGapSummary({ changes: 250, symbols: 235, to_check: 0 }),
     '有 250 次复权因子变化找不到分红送转记录（235 只股票）。BaoStock 也没有这些记录，多半是配股：回测时如果持有，会按复权因子推算，并在结果里写明。')
 })
+
+test('退市结算缺口用一句话说明；没有时不显示', async () => {
+  const { settlementGapSummary } = await import('../src/workspace/dataPresentation.js')
+  assert.equal(settlementGapSummary(null), '')
+  assert.equal(settlementGapSummary({ symbols: 0, examples: [] }), '')
+  assert.equal(
+    settlementGapSummary({
+      symbols: 2,
+      examples: [{ symbol: '002450.SZ', name: '康得退', delist_date: '2021-05-31' }],
+    }),
+    '有 2 只已退市且本地有行情的股票缺少有效退市结算记录，回测持有到退市后会报错。例如康得退（002450.SZ）（退市日 2021-05-31）。',
+  )
+})
