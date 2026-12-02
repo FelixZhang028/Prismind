@@ -15,10 +15,14 @@ test('侧栏每一项都有一句白话说明', () => {
   for (const item of groups.flatMap((g) => g.items)) assert.ok(item.hint && item.hint.length <= 30, item.key)
 })
 
-test('普通用户的侧栏不放账户页面，也看不到数据运维；这些页面照样能直达', () => {
+test('工作台侧栏不放账户页面也不放后台数据运维；这些页面仍支持直达', () => {
   const keys = visibleGroups(false).flatMap((g) => g.items.map((i) => i.key))
-  for (const key of [...accountMenu, 'data-update']) assert.ok(!keys.includes(key), key)
-  assert.ok(visibleGroups(true).flatMap((g) => g.items.map((i) => i.key)).includes('data-update'))
+  const adminKeys = visibleGroups(true).flatMap((g) => g.items.map((i) => i.key))
+  for (const key of [...accountMenu, 'data-update']) {
+    assert.ok(!keys.includes(key), key)
+    assert.ok(!adminKeys.includes(key), key)
+  }
+  assert.ok(allItems.some((i) => i.key === 'data-update'))
   for (const key of accountMenu) assert.ok(allItems.some((i) => i.key === key), key)
   assert.deepEqual(accountMenu.map(itemLabel), ['个人中心', '积分与打卡', '更新日志', '设置'])
 })

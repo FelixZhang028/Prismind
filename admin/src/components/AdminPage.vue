@@ -25,7 +25,7 @@ const allTabs = [
   { key: 'invites', label: '注册与邀请码' },
   { key: 'words', label: '违禁词' },
   { key: 'points', label: '积分与兑换码' },
-  { key: 'data', label: '数据更新' },
+  { key: 'data', label: '数据运维' },
   { key: 'settings', label: '系统设置' },
   { key: 'audit', label: '操作记录' },
 ]

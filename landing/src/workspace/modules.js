@@ -27,12 +27,11 @@ export const groups = [
   { label: '跟踪', en: 'Track', step: 4, items: [
     { key: 'paper-accounts', label: '模拟账户', hint: '用之后每天的新行情继续模拟，看策略在样本外的表现' },
   ] },
-  // 数据由平台统一更新：所有人查股票、管自己的股票池、看数据说明；数据运维只有管理员看得到。
+  // 数据由平台统一更新：所有人查股票、管自己的股票池、看数据说明；数据运维收口到管理后台 /admin/#data。
   { label: '数据', en: 'Data', items: [
     { key: 'market-lookup', label: '股票查询', hint: '查一只股票的行情、估值和财报数据' },
     { key: 'universe', label: '股票池', hint: '管理自己关注的股票，回测和因子研究可以只用这些' },
     { key: 'data-guide', label: '数据说明', hint: '平台有哪些数据、更新到哪天、回测怎么用它们' },
-    { key: 'data-update', label: '数据运维', hint: '下载和检查行情数据', admin: true },
   ] },
 ]
 
@@ -41,8 +40,9 @@ const utilityItems = [
   // 文档问答与决策辅助暂不放进侧栏，旧链接仍能打开。研究经验在 AI 个股分析页面里管理。
   { key: 'knowledge-base', label: '投研知识库', parent: 'agent-lab' },
   { key: 'decision-center', label: '决策辅助', parent: 'agent-lab' },
-  { key: 'data-management', label: '数据检查', parent: 'data-update', admin: true },
-  { key: 'xtick-data', label: 'XTick 数据服务', parent: 'data-update', admin: true },
+  { key: 'data-update', label: '数据运维', parent: 'data-guide', admin: true },
+  { key: 'data-management', label: '数据检查', parent: 'data-guide', admin: true },
+  { key: 'xtick-data', label: 'XTick 数据服务', parent: 'data-guide', admin: true },
   { key: 'strategy-studio', label: '新建规则策略', parent: 'strategy-hub' },
   { key: 'strategy-forensics', label: '成交核查', parent: 'backtest-review' },
   // 账户相关的页面在右上角的头像菜单里，不占侧栏。
