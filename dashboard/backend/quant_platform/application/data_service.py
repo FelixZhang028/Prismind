@@ -748,6 +748,55 @@ class DataCenterService:
             "end_date": stored["end"].max().date().isoformat() if not stored.empty else None,
         }
 
+    def settlement_gap_status(self) -> dict[str, Any]:
+        """退市结算缺口体检：本地已有日线且已标记退市、但缺少有效结算记录的股票。"""
+
+        master = self.repository.read_table("security_master")
+        if master.empty or "delist_date" not in master.columns:
+            return {"symbols": 0, "examples": []}
+        bars = self.repository.daily_bar_summary()
+        if bars.empty:
+            return {"symbols": 0, "examples": []}
+        delisted = master[master["delist_date"].notna()].copy()
+        if delisted.empty:
+            return {"symbols": 0, "examples": []}
+        delisted["symbol"] = delisted["symbol"].astype(str)
+        delisted["delist_ts"] = pd.to_datetime(delisted["delist_date"], errors="coerce").dt.normalize()
+        delisted = delisted[delisted["delist_ts"].notna() & delisted["symbol"].isin(set(bars.index.astype(str)))]
+        if delisted.empty:
+            return {"symbols": 0, "examples": []}
+
+        settlements = self.repository.read_table("delisting_settlements")
+        valid_symbols: set[str] = set()
+        if not settlements.empty and {"symbol", "settlement_date", "cash_per_share"}.issubset(settlements.columns):
+            st = settlements.copy()
+            st["symbol"] = st["symbol"].astype(str)
+            st["cash_per_share"] = pd.to_numeric(st["cash_per_share"], errors="coerce")
+            st["settlement_ts"] = pd.to_datetime(st["settlement_date"], errors="coerce").dt.normalize()
+            delist_lookup = dict(zip(delisted["symbol"], delisted["delist_ts"], strict=False))
+            for row in st.itertuples(index=False):
+                sym = row.symbol
+                d_ts = delist_lookup.get(sym)
+                if (
+                    d_ts is not None
+                    and pd.notna(row.cash_per_share)
+                    and float(row.cash_per_share) >= 0
+                    and pd.notna(row.settlement_ts)
+                    and row.settlement_ts <= d_ts
+                ):
+                    valid_symbols.add(sym)
+
+        missing = delisted[~delisted["symbol"].isin(valid_symbols)].sort_values("delist_ts", ascending=False)
+        examples = [
+            {
+                "symbol": str(row.symbol),
+                "name": str(getattr(row, "name", "") or ""),
+                "delist_date": row.delist_ts.date().isoformat(),
+            }
+            for row in missing.head(5).itertuples(index=False)
+        ]
+        return {"symbols": int(len(missing)), "examples": examples}
+
     def closed_loop_status(self) -> dict[str, Any]:
         """只读汇总闭环五张表的落地情况与断点进度（不访问外网）。"""
 
@@ -791,6 +840,7 @@ class DataCenterService:
         status["index_constituents"] = self.index_constituents_status()
         status["bar_gaps"] = self.bar_gap_status()
         status["action_gaps"] = self.corporate_action_gap_status()
+        status["settlement_gaps"] = self.settlement_gap_status()
         return status
 
     def _catalog(self) -> AkShareCatalogIngestor:

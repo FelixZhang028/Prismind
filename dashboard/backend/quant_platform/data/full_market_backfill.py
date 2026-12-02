@@ -557,7 +557,7 @@ class FullMarketBackfill:
     # ── 步骤 5：退市结算表（最后收盘价近似） ───────────────────────────
 
     def build_delisting_settlements(self) -> pd.DataFrame:
-        """退市结算：以退市日前最后一根收盘价近似结算价。
+        """退市结算：以退市日前最后一根有效收盘价近似结算价。
 
         引擎在退市日后的首个交易日按 cash_per_share 把持仓折算为现金；
         缺少结算记录会触发 BacktestValidityError，因此闭环必须补齐。
@@ -570,27 +570,40 @@ class FullMarketBackfill:
         bars = self.market_repository.read_table("daily_bars")
         if bars.empty:
             raise DataUnavailableError("缺少日线数据，请先完成全市场日线回填")
-        bars = bars.copy()
-        bars["trade_date"] = pd.to_datetime(bars["trade_date"]).dt.normalize()
-        scope = bars[bars["symbol"].isin(set(delisted["symbol"]))]
+        scope = bars[bars["symbol"].isin(set(delisted["symbol"]))].copy()
+        if scope.empty:
+            return pd.DataFrame(columns=["symbol", "settlement_date", "cash_per_share"])
+        scope["trade_date"] = pd.to_datetime(scope["trade_date"]).dt.normalize()
+        scope["raw_close"] = pd.to_numeric(scope["raw_close"], errors="coerce")
+        # 先过滤有效正收盘价，避免退市前长期停牌导致末行 raw_close 为空或非正而丢弃整只股票。
+        scope = scope[scope["raw_close"].notna() & (scope["raw_close"] > 0)]
         if scope.empty:
             return pd.DataFrame(columns=["symbol", "settlement_date", "cash_per_share"])
         delist_map = dict(
-            zip(delisted["symbol"], pd.to_datetime(delisted["delist_date"]), strict=True)
+            zip(delisted["symbol"], pd.to_datetime(delisted["delist_date"]).dt.normalize(), strict=True)
         )
-        scope = scope[scope["trade_date"] <= scope["symbol"].map(delist_map)]
+        delist_ts = scope["symbol"].map(delist_map)
+        on_or_before = scope[scope["trade_date"] <= delist_ts]
         last = (
-            scope.sort_values(["symbol", "trade_date"])
+            on_or_before.sort_values(["symbol", "trade_date"])
             .groupby("symbol", sort=False)
             .tail(1)[["symbol", "trade_date", "raw_close"]]
         )
+        # 少数股票因数据源退市日略早于已有行情首日，回退取其最早有效收盘价并把结算日钳位到退市日。
+        covered = set(last["symbol"].astype(str))
+        remaining = scope[~scope["symbol"].astype(str).isin(covered)]
+        if not remaining.empty:
+            fallback = (
+                remaining.sort_values(["symbol", "trade_date"])
+                .groupby("symbol", sort=False)
+                .head(1)[["symbol", "trade_date", "raw_close"]]
+                .copy()
+            )
+            fallback["trade_date"] = fallback["symbol"].map(delist_map)
+            last = pd.concat([last, fallback], ignore_index=True)
         settlements = last.rename(
             columns={"trade_date": "settlement_date", "raw_close": "cash_per_share"}
         ).reset_index(drop=True)
-        settlements["cash_per_share"] = pd.to_numeric(
-            settlements["cash_per_share"], errors="coerce"
-        )
-        settlements = settlements[settlements["cash_per_share"].notna()]
         settlements["source"] = "derived:last_close"
         # 按证券替换旧结算行，保持幂等。
         existing = self.market_repository.read_table("delisting_settlements")

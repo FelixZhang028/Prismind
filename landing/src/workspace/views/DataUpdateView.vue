@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onActivated, onBeforeUnmount, onDeactivated, reactive, ref, watch } from 'vue'
-import { actionGapSummary, barGapSummary, fundamentalsSummary, indexConstituentsSummary, indicatorSummary, industrySummary } from '../dataPresentation.js'
+import { actionGapSummary, barGapSummary, fundamentalsSummary, indexConstituentsSummary, indicatorSummary, industrySummary, settlementGapSummary } from '../dataPresentation.js'
 import {
   closedLoopStatus,
   dataJobLog,
@@ -419,6 +419,12 @@ const actionGapText = computed(() => actionGapSummary(actionGaps.value))
 async function fillActionGaps() {
   await startJob({ start_date: loop.value.bars_min, end_date: jobForm.end_date, datasets: ['action_gaps'] })
 }
+// 退市结算缺口：已退市且本地有行情但缺少有效退市结算记录时提示一键重建 derived。
+const settlementGapText = computed(() => settlementGapSummary(loop.value?.settlement_gaps))
+async function rebuildDelistingSettlements() {
+  if (!loop.value?.bars_min) return props.notify('本地还没有行情，请先更新行情')
+  await startJob({ start_date: loop.value.bars_min, end_date: jobForm.end_date, datasets: ['derived'] })
+}
 // 指数历史成分股：找出名单发生变化的每一周，保存当时的完整名单。
 const indexConstituents = computed(() => loop.value?.index_constituents || null)
 const indexConstituentsLines = computed(() => indexConstituentsSummary(indexConstituents.value))
@@ -594,6 +600,18 @@ onBeforeUnmount(clearPoll)
           @click="repairBarGaps">{{ activeJob ? '后台任务运行中…' : '补全这些股票的行情' }}</button>
       </div>
       <p v-if="isAdmin" class="mt-2 text-xs text-slate-500">缺的那几年里，这些股票不会出现在回测、因子评估和指数成分股里，结果会不完整。补全时每只股票整段重新下载，通常每只几秒钟，数据源慢的时候会更久；在后台运行，每补完 10 只保存一次，中断后再点一次只补剩下的。补完后这一栏会消失。如果数据源确实没有某只股票更早的行情，它会一直留在这里。</p>
+    </section>
+    <section v-if="settlementGapText" class="glass rounded-2xl border border-amber-400/30 p-5" aria-label="退市结算记录缺口">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <h2 class="text-base font-semibold text-amber-200">有退市股票缺少结算记录</h2>
+          <p class="mt-1 text-sm text-slate-300">{{ settlementGapText }}</p>
+        </div>
+        <button v-if="isAdmin" type="button" :disabled="!!activeJob"
+          class="rounded-full border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-sm font-medium text-amber-100 transition hover:bg-amber-500/20 disabled:opacity-50"
+          @click="rebuildDelistingSettlements">{{ activeJob ? '后台任务运行中…' : '重新生成退市结算' }}</button>
+      </div>
+      <p v-if="isAdmin" class="mt-2 text-xs text-slate-500">基于本地已下载行情重新生成「历史股票池与退市结算」表（纯本地计算，通常几秒完成），补齐后这一栏会消失。</p>
     </section>
     <section v-if="actionGapText" class="glass rounded-2xl p-5" aria-label="分红送转记录">
       <div class="flex flex-wrap items-center justify-between gap-3">
