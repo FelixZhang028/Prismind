@@ -4,6 +4,7 @@ import FooterBar from './FooterBar.vue'
 import DynamicBackground from './DynamicBackground.vue'
 import LegalDocument from './LegalDocument.vue'
 import ThemeToggle from './ThemeToggle.vue'
+import UserAvatar from './UserAvatar.vue'
 import { getLocalUser, getToken } from '../api.js'
 import { backLink } from '../legal/legalBack.js'
 import { documents, EFFECTIVE_DATE } from '../legal/legalContent.js'
@@ -55,7 +56,7 @@ onBeforeUnmount(() => {
         <ThemeToggle />
         <a v-if="user" href="/app.html" title="进入功能台"
           class="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 no-underline transition hover:border-white/25">
-          <span class="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-xs font-bold text-ink">{{ (user.name || 'U').slice(0, 1) }}</span>
+          <UserAvatar :name="user.name" :avatar="user.avatar" size="sm" />
           <span class="max-w-[9rem] truncate text-sm font-medium text-white">{{ user.name || '进入功能台' }}</span>
         </a>
         <a v-else href="/auth.html" class="ds-btn-primary ds-btn-m no-underline">登录</a>

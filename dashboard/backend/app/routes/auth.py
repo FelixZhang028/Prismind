@@ -8,6 +8,7 @@
 - POST /logout            退出登录：这个账户在所有设备上的令牌一起作废
 - POST /password          修改密码（要旧密码）；其他设备上的登录随之作废
 - POST /name              修改自己的昵称（每天最多 5 次，不能有违禁词）
+- POST /avatar            修改自己的预设头像（每天最多 20 次）
 - POST /delete            注销账户：删除这个账户和它的全部数据（可以附一个匿名的离开原因）
 - POST /forgot/request    忘记密码：填注册邮箱 → 发送验证码到邮箱
 - POST /forgot/reset      忘记密码：校验验证码 → 重置密码
@@ -32,7 +33,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from ..database import get_conn
-from ..quant import feedback, mailer, nicknames, points, rate_limit, registration
+from ..quant import avatars, feedback, mailer, nicknames, points, rate_limit, registration
 from ..security import (
     create_token,
     decode_token,
@@ -63,6 +64,7 @@ REGISTER_PER_IP = (5, 60 * 60)        # 同一地址每小时最多注册 5 个�
 FORGOT_PER_IP = (10, 60 * 60)
 FORGOT_PER_EMAIL = (3, 60 * 60)
 RENAME_PER_USER = (5, 24 * 60 * 60)   # 每个账户一天最多改 5 次昵称
+AVATAR_PER_USER = (20, 24 * 60 * 60)  # 每个账户一天最多换 20 次头像
 SIGNUP_CODE_PER_IP = (10, 60 * 60)    # 同一地址每小时最多发 10 次注册验证码
 SIGNUP_CODE_PER_EMAIL = (3, 60 * 60)  # 同一邮箱每小时最多 3 次（也防止拿网站去轰炸别人的邮箱）
 NO_MAIL_MESSAGE = "网站还没有配置邮件服务，暂时不能注册，请稍后再来或联系管理员。"
@@ -97,6 +99,10 @@ class NameIn(BaseModel):
     name: str = Field(..., max_length=200, description="新昵称（整理空格后最多 40 个字）")
 
 
+class AvatarIn(BaseModel):
+    avatar: str = Field("", max_length=40, description="预设头像标识（样式:配色），留空恢复默认")
+
+
 class DeleteIn(BaseModel):
     password: str = Field(..., max_length=PASSWORD_MAX)
     # 选填的离开原因：匿名保存，账户删了以后还能统计（见 quant/feedback.py）
@@ -108,6 +114,7 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: str
+    avatar: str = ""
     created_at: str
     is_admin: bool = False
     is_sub_admin: bool = False
@@ -118,6 +125,7 @@ def _user_to_out(row) -> dict:
         "id": row["id"],
         "name": row["name"],
         "email": row["email"],
+        "avatar": str(row["avatar"] or "") if "avatar" in row.keys() else "",
         "created_at": row["created_at"],
         "is_admin": bool(row["is_admin"]) if "is_admin" in row.keys() else False,
         "is_sub_admin": bool(row["is_sub_admin"]) if "is_sub_admin" in row.keys() else False,
@@ -134,7 +142,7 @@ def get_current_user(authorization: str | None = Header(default=None)) -> dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="令牌无效或已过期")
     with get_conn() as conn:
         row = conn.execute(
-            "SELECT id, name, email, created_at, is_admin, is_sub_admin, is_active, token_version, last_seen_at FROM users WHERE id = ?", (payload["uid"],)
+            "SELECT id, name, email, avatar, created_at, is_admin, is_sub_admin, is_active, token_version, last_seen_at FROM users WHERE id = ?", (payload["uid"],)
         ).fetchone()
     if not row:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在")
@@ -270,7 +278,7 @@ def register(body: RegisterIn, request: Request):
             uid = cur.lastrowid
             points.ensure_signup(conn, uid)               # 注册赠送的积分，和账户一起生效
             row = conn.execute(
-                "SELECT id, name, email, created_at, is_admin FROM users WHERE id = ?", (uid,)
+                "SELECT id, name, email, avatar, created_at, is_admin FROM users WHERE id = ?", (uid,)
             ).fetchone()
     except HTTPException:
         raise
@@ -293,7 +301,7 @@ def login(body: LoginIn, request: Request):
     rate_limit.check(email_failures, *LOGIN_FAILURES_PER_EMAIL, "这个账户密码输错次数太多", record=False)
     with get_conn() as conn:
         row = conn.execute(
-            "SELECT id, name, email, password_hash, salt, created_at, is_admin, is_sub_admin, is_active, token_version FROM users WHERE email = ?",
+            "SELECT id, name, email, avatar, password_hash, salt, created_at, is_admin, is_sub_admin, is_active, token_version FROM users WHERE email = ?",
             (email,),
         ).fetchone()
     if not row or not verify_password(body.password, row["salt"], row["password_hash"]):
@@ -351,6 +359,22 @@ def change_name(body: NameIn, current: dict = Depends(get_current_user)):
     with get_conn() as conn:
         conn.execute("UPDATE users SET name = ? WHERE id = ?", (name, current["id"]))
     return {**current, "name": name}
+
+
+@router.post("/avatar", response_model=UserOut, summary="修改自己的头像")
+def change_avatar(body: AvatarIn, current: dict = Depends(get_current_user)):
+    """设置预设头像或恢复默认；无效标识拒绝保存。"""
+    try:
+        avatar = avatars.normalize(body.avatar)
+    except avatars.AvatarError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+    if avatar == current.get("avatar", ""):
+        return current
+    if not current["is_admin"]:
+        rate_limit.check(f"avatar:{current['id']}", *AVATAR_PER_USER, "今天更换头像的次数用完了")
+    with get_conn() as conn:
+        conn.execute("UPDATE users SET avatar = ? WHERE id = ?", (avatar, current["id"]))
+    return {**current, "avatar": avatar}
 
 
 @router.post("/delete", summary="注销账户：删除这个账户和它的全部数据")

@@ -4,6 +4,7 @@ import DynamicBackground from './DynamicBackground.vue'
 import LegalDialog from './LegalDialog.vue'
 import GuideTour from './GuideTour.vue'
 import ThemeToggle from './ThemeToggle.vue'
+import UserAvatar from './UserAvatar.vue'
 import AiChatWidget from '../workspace/ui/AiChatWidget.vue'
 import SuggestDialog from '../workspace/ui/SuggestDialog.vue'
 import { accountMenu, adminViews, allItems, contentLayout, itemLabel, navigationItem, overviewKey, resolveView, viewFor, views, visibleGroups } from '../workspace/modules.js'
@@ -321,7 +322,7 @@ function doLogout() {
             </div>
           </section>
           <button @click="navigate('account')" class="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/5" aria-label="打开个人中心">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 font-semibold text-indigo-300">{{ (user?.name || 'U').slice(0, 1) }}</span>
+            <UserAvatar :name="user?.name" :avatar="user?.avatar" size="md" />
             <span class="min-w-0"><span class="block truncate text-sm font-medium text-white">{{ user?.name }}</span><span class="mt-1 block text-xs text-emerald-400">● 已登录</span></span>
           </button>
         </div>
@@ -380,7 +381,7 @@ function doLogout() {
               <button type="button" data-guide="guide-reopen-mobile" :aria-label="`${user?.name || ''} · 账户菜单`" aria-haspopup="menu" :aria-expanded="menuOpen"
                 class="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-1 transition hover:border-indigo-400/40 hover:bg-white/10 sm:pr-3"
                 @click="menuOpen = !menuOpen">
-                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-xs font-bold text-ink">{{ (user?.name || 'U').slice(0, 1) }}</span>
+                <UserAvatar :name="user?.name" :avatar="user?.avatar" size="sm" />
                 <span class="hidden max-w-[9rem] truncate text-sm font-medium text-white sm:inline">{{ user?.name }}</span>
                 <svg class="hidden h-3.5 w-3.5 text-slate-400 sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
               </button>
@@ -423,7 +424,7 @@ function doLogout() {
             <button v-if="activeKey === 'strategy-forensics' || (activeKey === 'audit-report' && routeContext.run)" class="text-sm text-indigo-300 hover:text-indigo-200" @click="navigate({ view: 'backtest-review', run: routeContext.run || '' })">← 返回策略回测</button>
             <Suspense>
               <keep-alive :max="8">
-                <component :is="views[activeKey] || views[overviewKey]" :user="user" :notify="notify" :route-context="routeContext" :research-mode="activeKey" v-on="activeKey === 'account' ? { renamed: (next) => { user = next } } : {}" />
+                <component :is="views[activeKey] || views[overviewKey]" :user="user" :notify="notify" :route-context="routeContext" :research-mode="activeKey" v-on="activeKey === 'account' ? { renamed: (next) => { user = next }, 'avatar-changed': (next) => { user = next } } : {}" />
               </keep-alive>
               <template #fallback>
                 <div class="flex items-center justify-center py-20">

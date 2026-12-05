@@ -43,7 +43,7 @@ def delete_account(user_id: int) -> None:
 
 
 # 导出时账户本身只给这几项；密码哈希、盐和令牌版本不属于“个人信息的副本”，也不应该离开服务器。
-_ACCOUNT_FIELDS = ("name", "email", "created_at", "last_seen_at")
+_ACCOUNT_FIELDS = ("name", "email", "avatar", "created_at", "last_seen_at")
 
 
 def _readable(value: Any) -> Any:
