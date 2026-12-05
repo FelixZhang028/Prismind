@@ -63,7 +63,8 @@ def test_export_contains_my_data_but_no_password_and_nobody_elses(client):
     response = client.get("/api/v1/settings/export")
     assert response.status_code == 200 and "attachment" in response.headers["content-disposition"]
     data = response.json()
-    assert data["account"] == {"name": "试用", "email": "a@example.test", "created_at": data["account"]["created_at"],
+    assert data["account"] == {"name": "试用", "email": "a@example.test", "avatar": "",
+                               "created_at": data["account"]["created_at"],
                                "last_seen_at": data["account"]["last_seen_at"]}
     text = response.text
     assert "password" not in text and "salt" not in text and "token_version" not in text

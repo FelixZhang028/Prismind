@@ -122,6 +122,12 @@ export async function changeName(name) {
   localStorage.setItem(USER_KEY, JSON.stringify(user))
   return user
 }
+// 改自己的预设头像：存到本机的用户信息里，顶栏、侧栏和个人中心同步更新。
+export async function changeAvatar(avatar) {
+  const user = await request('/api/v1/auth/avatar', { method: 'POST', body: { avatar }, auth: true })
+  localStorage.setItem(USER_KEY, JSON.stringify(user))
+  return user
+}
 // reason / reason_text：选填的离开原因，匿名保存。
 export async function deleteAccount({ password, reason = '', reason_text = '' }) {
   const data = await request('/api/v1/auth/delete', { method: 'POST', body: { password, reason, reason_text }, auth: true })

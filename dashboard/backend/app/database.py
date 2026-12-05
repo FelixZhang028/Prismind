@@ -109,7 +109,8 @@ def init_db() -> None:
                 salt          TEXT    NOT NULL,
                 created_at    TEXT    NOT NULL,
                 is_active     INTEGER NOT NULL DEFAULT 1,
-                is_admin      INTEGER NOT NULL DEFAULT 0
+                is_admin      INTEGER NOT NULL DEFAULT 0,
+                avatar        TEXT    NOT NULL DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS backtests (
                 id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -412,6 +413,8 @@ def init_db() -> None:
         # 子管理员：能进管理后台管普通用户，但没有管理员的系统权限和使用特权（见 routes/admin.py）。
         if "is_sub_admin" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN is_sub_admin INTEGER NOT NULL DEFAULT 0")
+        if "avatar" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT ''")
         if "makeup" not in {row["name"] for row in conn.execute("PRAGMA table_info(point_checkins)")}:
             conn.execute("ALTER TABLE point_checkins ADD COLUMN makeup INTEGER NOT NULL DEFAULT 0")
         # 以前建过一张没有任何代码写入的模拟账户表：空的直接换成现在的结构，万一有数据就改名留着。
