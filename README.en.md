@@ -23,6 +23,17 @@
 
 > The website is in Chinese, and the detailed documents in `docs/` are written in Chinese. The Chinese README is the reference version.
 
+## 🏗️ System Architecture
+
+![Prismind System Architecture](docs/images/architecture-en.svg)
+
+| Layer | Core Engineering Design |
+| --- | --- |
+| **1. Data & PIT Layer** | Scheduled EOD ingestion via BaoStock / AkShare with resume, watchdog, and circuit-breaker guards; yearly partitioned Parquet storage via atomic swap writes and cross-window adjustment-factor alignment; Point-in-Time historical index constituents, delisting settlements, and announcement-dated financials to eliminate survivorship and look-ahead bias. |
+| **2. Factor & Stat Layer** | 50+ built-in price/volume and fundamental factors, full Alpha101 formula suite, and custom expression evaluation; cross-sectional neutralization (industry / market-cap / dual), IC / RankIC and quantile backtests, plus cooldown-filtered event studies and market breadth monitoring. |
+| **3. Backtest & Audit Layer** | Executed in isolated worker subprocesses managed by a FastAPI job queue with slot limits, timeouts, and heartbeat leases; realistic A-share matching (T+1 next-open fills, price-limit & halt blocking, 1% volume participation cap, dividends & delisting settlement) paired with A–D credibility audits, Walk-Forward validation, and Deflated Sharpe Ratio (DSR) testing. |
+| **4. Paper & Grounded AI Layer** | Paper accounts lock strategy and risk snapshots for automated EOD progression against the CSI 300; AI analysis builds local Point-in-Time structured fact tables first, attaches numbered evidence to claims with guardrail checks, and integrates optional WeKnora private document retrieval. |
+
 ## 🖥️ Screenshots
 
 These screenshots show the running application (2026-10-26, demo account), using Ping An Bank (000001) as the example stock.
