@@ -1,0 +1,259 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 650" width="1240" height="650" role="img" aria-label="Prismind System Architecture and Internal Communication">
+  <defs>
+    <!-- Solid Arrow Markers -->
+    <marker id="arr-solid-end" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-solid-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 9 1.5 L 1 5 L 9 8.5 z" fill="#334155"/>
+    </marker>
+
+    <!-- Dashed / Secondary Arrow Markers -->
+    <marker id="arr-dash-end" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-emerald-end" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amber-end" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#B45309"/>
+    </marker>
+
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .lbl { font-size: 11px; fill: #475569; }
+      .box-title { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .sub-title { font-size: 12px; font-weight: 600; fill: #0F172A; }
+      .sub-desc { font-size: 10.8px; fill: #475569; }
+    </style>
+  </defs>
+
+  <!-- Academic Clean White Canvas -->
+  <rect x="0" y="0" width="1240" height="650" rx="6" fill="#FFFFFF"/>
+  <rect x="0.75" y="0.75" width="1238.5" height="648.5" rx="5.5" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- ==================== EXTERNAL: VUE 3 CLIENT (TOP) ==================== -->
+  <g class="sans">
+    <rect x="354" y="14" width="320" height="46" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+    <text x="514" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">Vue 3 Web Client</text>
+    <text x="514" y="51" text-anchor="middle" font-size="11.5" fill="#475569">Landing · Research Workspace · Admin Console</text>
+  </g>
+
+  <!-- ==================== EXTERNAL: MARKET DATA SOURCES (LEFT) ==================== -->
+  <g class="sans">
+    <rect x="16" y="294" width="124" height="132" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+    <text x="78" y="314" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">External Data</text>
+    <line x1="26" y1="322" x2="130" y2="322" stroke="#E2E8F0" stroke-width="1"/>
+
+    <rect x="28" y="330" width="100" height="39" rx="3" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/>
+    <text x="78" y="347" text-anchor="middle" class="sub-title">BaoStock</text>
+    <text x="78" y="362" text-anchor="middle" class="sub-desc">Primary feed</text>
+
+    <rect x="28" y="377" width="100" height="39" rx="3" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/>
+    <text x="78" y="394" text-anchor="middle" class="sub-title">AkShare</text>
+    <text x="78" y="409" text-anchor="middle" class="sub-desc">Financials &amp; alt</text>
+  </g>
+
+  <!-- ==================== EXTERNAL: LLM & KNOWLEDGE BASE (RIGHT) ==================== -->
+  <g class="sans">
+    <rect x="1100" y="294" width="124" height="132" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+    <text x="1162" y="314" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">External AI</text>
+    <line x1="1110" y1="322" x2="1214" y2="322" stroke="#E2E8F0" stroke-width="1"/>
+
+    <rect x="1112" y="330" width="100" height="39" rx="3" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/>
+    <text x="1162" y="347" text-anchor="middle" class="sub-title">LLM API</text>
+    <text x="1162" y="362" text-anchor="middle" class="sub-desc">Reasoning</text>
+
+    <rect x="1112" y="377" width="100" height="39" rx="3" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/>
+    <text x="1162" y="394" text-anchor="middle" class="sub-title">WeKnora</text>
+    <text x="1162" y="409" text-anchor="middle" class="sub-desc">Doc retrieval</text>
+  </g>
+
+  <!-- ==================== CENTRAL SYSTEM BOUNDARY ==================== -->
+  <g class="sans">
+    <rect x="186" y="98" width="868" height="498" rx="6" fill="#FAFBFC" stroke="#64748B" stroke-width="1.4" stroke-dasharray="7 4"/>
+    <text x="200" y="116" font-size="12.5" font-weight="700" fill="#334155">Prismind Server System (Single-Host Deployment)</text>
+
+    <!-- LAYER 1: FastAPI Control & Scheduling Plane -->
+    <rect x="202" y="126" width="836" height="80" rx="4" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="216" y="144" font-size="12" font-weight="700" fill="#1E293B">FastAPI Main Process (Control &amp; Scheduling)</text>
+
+    <rect x="216" y="154" width="172" height="42" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.1"/>
+    <text x="302" y="172" text-anchor="middle" class="sub-title">Data Scheduler</text>
+    <text x="302" y="188" text-anchor="middle" class="sub-desc">18:05 EOD · Financials</text>
+
+    <rect x="428" y="154" width="172" height="42" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.1"/>
+    <text x="514" y="172" text-anchor="middle" class="sub-title">API Gateway &amp; Auth</text>
+    <text x="514" y="188" text-anchor="middle" class="sub-desc">REST Routing · Rate Limit</text>
+
+    <rect x="640" y="154" width="172" height="42" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.1"/>
+    <text x="726" y="172" text-anchor="middle" class="sub-title">Backtest Queue</text>
+    <text x="726" y="188" text-anchor="middle" class="sub-desc">Slots · Timeout · Lease</text>
+
+    <rect x="852" y="154" width="172" height="42" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.1"/>
+    <text x="938" y="172" text-anchor="middle" class="sub-title">Paper &amp; Warmup</text>
+    <text x="938" y="188" text-anchor="middle" class="sub-desc">EOD Advance · Backup</text>
+
+    <!-- LAYER 2: quant_platform Core Research & Compute Engine -->
+    <rect x="202" y="248" width="836" height="220" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <rect x="532" y="238" width="176" height="20" rx="3" fill="#FAFBFC"/>
+    <text x="620" y="252" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">quant_platform Core Engine</text>
+
+    <!-- Module 1: Data & PIT -->
+    <rect x="216" y="280" width="172" height="176" rx="4" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.3"/>
+    <text x="302" y="299" text-anchor="middle" class="box-title">1. Data &amp; PIT Layer</text>
+
+    <rect x="226" y="308" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
+    <text x="302" y="325" text-anchor="middle" class="sub-title">Multi-Source Ingest</text>
+    <text x="302" y="340" text-anchor="middle" class="sub-desc">Resume · Circuit Breaker</text>
+
+    <rect x="226" y="356" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
+    <text x="302" y="373" text-anchor="middle" class="sub-title">Adj-Factor Alignment</text>
+    <text x="302" y="388" text-anchor="middle" class="sub-desc">Cross-Window Continuity</text>
+
+    <rect x="226" y="404" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1"/>
+    <text x="302" y="421" text-anchor="middle" class="sub-title">Point-in-Time Data</text>
+    <text x="302" y="436" text-anchor="middle" class="sub-desc">Members · Delist · Filing</text>
+
+    <!-- Module 2: Factor & Statistical Research -->
+    <rect x="428" y="280" width="172" height="176" rx="4" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.3"/>
+    <text x="514" y="299" text-anchor="middle" class="box-title">2. Factor &amp; Stat Layer</text>
+
+    <rect x="438" y="308" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1"/>
+    <text x="514" y="325" text-anchor="middle" class="sub-title">Factor Engine</text>
+    <text x="514" y="340" text-anchor="middle" class="sub-desc">50+ Built-in · Alpha101</text>
+
+    <rect x="438" y="356" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1"/>
+    <text x="514" y="373" text-anchor="middle" class="sub-title">Neutralize &amp; Eval</text>
+    <text x="514" y="388" text-anchor="middle" class="sub-desc">Industry/Cap · IC · Tiers</text>
+
+    <rect x="438" y="404" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1"/>
+    <text x="514" y="421" text-anchor="middle" class="sub-title">Event &amp; Breadth</text>
+    <text x="514" y="436" text-anchor="middle" class="sub-desc">Cooldown · 5/20/60d CAR</text>
+
+    <!-- Module 3: Backtest & Audit (Subprocess Isolated) -->
+    <rect x="640" y="280" width="172" height="176" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <rect x="668" y="269" width="116" height="16" rx="2" fill="#FFFFFF"/>
+    <text x="726" y="281" text-anchor="middle" font-size="10.5" font-weight="600" fill="#047857">Subprocess Worker</text>
+    <text x="726" y="299" text-anchor="middle" class="box-title">3. Backtest &amp; Audit</text>
+
+    <rect x="650" y="308" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+    <text x="726" y="325" text-anchor="middle" class="sub-title">A-Share Matching</text>
+    <text x="726" y="340" text-anchor="middle" class="sub-desc">T+1 · Limits · 1% Vol Cap</text>
+
+    <rect x="650" y="356" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+    <text x="726" y="373" text-anchor="middle" class="sub-title">Portfolio Risk</text>
+    <text x="726" y="388" text-anchor="middle" class="sub-desc">Weights · DD · Stop-Loss</text>
+
+    <rect x="650" y="404" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+    <text x="726" y="421" text-anchor="middle" class="sub-title">Credibility Audit</text>
+    <text x="726" y="436" text-anchor="middle" class="sub-desc">A–D Grade · WF · DSR</text>
+
+    <!-- Module 4: Paper Trading & Grounded AI -->
+    <rect x="852" y="280" width="172" height="176" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+    <text x="938" y="299" text-anchor="middle" class="box-title">4. Paper &amp; AI Layer</text>
+
+    <rect x="862" y="308" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1"/>
+    <text x="938" y="325" text-anchor="middle" class="sub-title">Auto Paper Trading</text>
+    <text x="938" y="340" text-anchor="middle" class="sub-desc">Locked Snapshot · CSI 300</text>
+
+    <rect x="862" y="356" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1"/>
+    <text x="938" y="373" text-anchor="middle" class="sub-title">Local PIT Fact Table</text>
+    <text x="938" y="388" text-anchor="middle" class="sub-desc">Structured Evidence Build</text>
+
+    <rect x="862" y="404" width="152" height="40" rx="3" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1"/>
+    <text x="938" y="421" text-anchor="middle" class="sub-title">Grounded AI Research</text>
+    <text x="938" y="436" text-anchor="middle" class="sub-desc">Cited Claims · Guardrails</text>
+
+    <!-- LAYER 3: Local Persistent Storage -->
+    <rect x="216" y="512" width="384" height="72" rx="4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+    <line x1="216" y1="521" x2="600" y2="521" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="408" y="542" text-anchor="middle" class="box-title">Parquet Columnar Store (Yearly Partition · Atomic Swap)</text>
+    <text x="408" y="564" text-anchor="middle" font-size="11.2" fill="#475569">Daily Bars · Adj Factors · Index Members · Delisting · PIT Financials</text>
+
+    <rect x="640" y="512" width="384" height="72" rx="4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+    <line x1="640" y1="521" x2="1024" y2="521" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="832" y="542" text-anchor="middle" class="box-title">SQLite Operational DB + Hot Backup (WAL · Rollback)</text>
+    <text x="832" y="564" text-anchor="middle" font-size="11.2" fill="#475569">Auth · Backtest Queue · Audit &amp; Fills · Paper Account Snapshots</text>
+  </g>
+
+  <!-- ==================== COMMUNICATION ARROWS & LABELS ==================== -->
+  <g class="sans">
+    <!-- Top: Client <-> API Gateway -->
+    <line x1="514" y1="62" x2="514" y2="152" stroke="#334155" stroke-width="1.4" marker-start="url(#arr-solid-start)" marker-end="url(#arr-solid-end)"/>
+    <text x="523" y="82" class="lbl" font-weight="600">HTTP / REST JSON</text>
+
+    <!-- Left: Data Sources -> Data Layer -->
+    <line x1="140" y1="360" x2="214" y2="360" stroke="#334155" stroke-width="1.4" marker-end="url(#arr-solid-end)"/>
+    <text x="163" y="339" text-anchor="middle" class="lbl">HTTPS</text>
+    <text x="163" y="353" text-anchor="middle" class="lbl">EOD pull</text>
+
+    <!-- Right: AI Layer <-> External AI Services -->
+    <line x1="1024" y1="338" x2="1098" y2="338" stroke="#B45309" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr-amber-end)"/>
+    <text x="1077" y="320" text-anchor="middle" class="lbl">PIT</text>
+    <text x="1077" y="332" text-anchor="middle" class="lbl">facts</text>
+
+    <line x1="1100" y1="386" x2="1026" y2="386" stroke="#B45309" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr-amber-end)"/>
+    <text x="1077" y="401" text-anchor="middle" class="lbl">Verified</text>
+
+    <!-- FastAPI internal: API Gateway -> Backtest Queue -->
+    <line x1="600" y1="175" x2="638" y2="175" stroke="#334155" stroke-width="1.3" marker-end="url(#arr-solid-end)"/>
+    <text x="620" y="168" text-anchor="middle" font-size="10" fill="#475569">Enqueue</text>
+
+    <!-- Control Plane -> Core Engine -->
+    <line x1="302" y1="196" x2="302" y2="278" stroke="#334155" stroke-width="1.3" marker-end="url(#arr-solid-end)"/>
+    <text x="310" y="227" class="lbl">Schedule</text>
+
+    <line x1="514" y1="196" x2="514" y2="278" stroke="#334155" stroke-width="1.3" marker-end="url(#arr-solid-end)"/>
+    <text x="522" y="227" class="lbl">Sync query</text>
+
+    <line x1="726" y1="196" x2="726" y2="267" stroke="#059669" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-emerald-end)"/>
+    <text x="734" y="227" class="lbl" fill="#047857">Spawn worker</text>
+
+    <line x1="938" y1="196" x2="938" y2="278" stroke="#334155" stroke-width="1.3" marker-end="url(#arr-solid-end)"/>
+    <text x="946" y="227" class="lbl">Advance</text>
+
+    <!-- Inter-module Core Pipeline -->
+    <line x1="388" y1="368" x2="426" y2="368" stroke="#334155" stroke-width="1.4" marker-end="url(#arr-solid-end)"/>
+    <text x="408" y="349" text-anchor="middle" class="lbl">PIT</text>
+    <text x="408" y="362" text-anchor="middle" class="lbl">data</text>
+
+    <line x1="600" y1="368" x2="638" y2="368" stroke="#334155" stroke-width="1.4" marker-end="url(#arr-solid-end)"/>
+    <text x="620" y="349" text-anchor="middle" class="lbl">Signals</text>
+    <text x="620" y="362" text-anchor="middle" class="lbl">weights</text>
+
+    <line x1="812" y1="368" x2="850" y2="368" stroke="#334155" stroke-width="1.4" marker-end="url(#arr-solid-end)"/>
+    <text x="832" y="349" text-anchor="middle" class="lbl">Snapshot</text>
+    <text x="832" y="362" text-anchor="middle" class="lbl">audit</text>
+
+    <!-- Core Engine <-> Storage Layer -->
+    <line x1="302" y1="458" x2="302" y2="510" stroke="#334155" stroke-width="1.3" marker-start="url(#arr-solid-start)" marker-end="url(#arr-solid-end)"/>
+    <text x="310" y="492" class="lbl">Atomic R/W</text>
+
+    <line x1="514" y1="512" x2="514" y2="458" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr-dash-end)"/>
+    <text x="522" y="492" class="lbl">Columnar read</text>
+
+    <path d="M 578 512 V 490 H 684 V 458" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr-dash-end)"/>
+    <text x="631" y="484" text-anchor="middle" class="lbl">Read bars / PIT</text>
+
+    <line x1="768" y1="456" x2="768" y2="510" stroke="#334155" stroke-width="1.3" marker-end="url(#arr-solid-end)"/>
+    <text x="776" y="492" class="lbl">Single-tx write</text>
+
+    <line x1="938" y1="458" x2="938" y2="510" stroke="#334155" stroke-width="1.3" marker-start="url(#arr-solid-start)" marker-end="url(#arr-solid-end)"/>
+    <text x="946" y="492" class="lbl">Persist state</text>
+  </g>
+
+  <!-- ==================== ACADEMIC LEGEND & TEST GUARDRAIL ==================== -->
+  <g class="sans">
+    <line x1="186" y1="624" x2="218" y2="624" stroke="#334155" stroke-width="1.4" marker-end="url(#arr-solid-end)"/>
+    <text x="226" y="628" font-size="11.5" fill="#475569">Primary data / control flow</text>
+
+    <line x1="382" y1="624" x2="414" y2="624" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr-dash-end)"/>
+    <text x="422" y="628" font-size="11.5" fill="#475569">Read-only / IPC / external call</text>
+
+    <rect x="596" y="617" width="22" height="14" rx="2" fill="#FAFBFC" stroke="#64748B" stroke-width="1.2" stroke-dasharray="4 2"/>
+    <text x="626" y="628" font-size="11.5" fill="#475569">Host / subprocess boundary</text>
+
+    <text x="1054" y="628" text-anchor="end" font-size="11.5" fill="#475569">Tests: 1,000+ backend / 200+ frontend</text>
+  </g>
+</svg>
