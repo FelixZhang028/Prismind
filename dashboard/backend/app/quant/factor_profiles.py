@@ -2,7 +2,7 @@
 
 内置因子对全市场算一遍要半分钟左右，同一天对所有股票、所有用户都一样，所以：
 - 算好的结果存在 ``data/runtime/factor_profiles``，重启后不用重算；
-- 后台每 10 分钟检查一次本地最新的交易日，还没算过就算一遍（每日更新完成后很快就会算好）；
+- 每 10 分钟检查一次，避开数据写入和每日更新的重试间隔，按最新交易日和因子输入版本预计算；
 - 分析更早的日期时，在后台现算，算好后再打开那次分析就能看到；
 - ``FELLOWQUANT_FACTOR_PROFILE=off`` 关闭预先计算（分析时仍会在后台现算）。
 """
@@ -14,7 +14,9 @@ import os
 import threading
 
 from quant_platform.ai_research import report
+from quant_platform.application.data_jobs import DataJobs
 
+from . import daily_schedule
 from .runtime import RUNTIME_ROOT, market_repository
 
 logger = logging.getLogger("uvicorn.error")
@@ -31,11 +33,21 @@ def enabled() -> bool:
 class FactorProfileWarmer:
     """Daemon thread: keeps the newest trading day's factor values computed."""
 
-    def __init__(self) -> None:
+    def __init__(self, jobs: DataJobs) -> None:
+        self.jobs = jobs
         self._stop = threading.Event()
 
     def tick(self) -> bool:
         if not enabled():
+            return False
+        records = self.jobs.records()
+        if any(job.get("status") in daily_schedule.ACTIVE for job in records):
+            return False
+        # 失败和行情未发布时，下一轮更新前可能有一段没有活动进程的间隔。
+        now = daily_schedule.china_now()
+        if (now.time() >= daily_schedule.update_time()
+                and daily_schedule.runs_on(records, now.date())
+                and daily_schedule.decide(records, now, on=daily_schedule.enabled()).state == "waiting"):
             return False
         repository = market_repository()
         bounds = repository.daily_bar_bounds()
