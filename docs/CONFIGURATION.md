@@ -20,7 +20,7 @@
 | `FELLOWQUANT_DAILY_UPDATE` / `FELLOWQUANT_DAILY_UPDATE_TIME` | 每个交易日收盘后自动更新全市场数据（默认开启，北京时间 18:05 以后：BaoStock 大约 17:30 发布当天日线、18:00 发布复权因子；还没发布时每 10 分钟再查一次）；填 `off` 关闭，管理员仍可在数据更新页手动运行 |
 | `FELLOWQUANT_FUNDAMENTALS_UPDATE` | 财报季自动更新财务数据（默认开启）：1～4 月、7～8 月、10 月以及 5、9、11 月第一周的每个周六 10:00 以后，下载最近 5 个报告期里还没有的财报；填 `off` 关闭，管理员仍可以在管理后台手动更新 |
 | `FELLOWQUANT_BAOSTOCK_INTERVAL` | 每两次 BaoStock 请求之间至少隔几秒（默认 0.1）。BaoStock 会把短时间内请求太多的服务器暂时拉黑（提示“黑名单用户”）；被拒绝时数据任务立刻停下、当天不再自动重试，页面上会写明原因。经常被拉黑时调大这个数 |
-| `FELLOWQUANT_FACTOR_PROFILE` | AI 个股分析的因子画像：后端每 10 分钟检查一次，把最新交易日的全市场因子值预先算好（约半分钟，存在 `data/runtime/factor_profiles`）；填 `off` 关闭预先计算，分析时仍会在后台现算 |
+| `FELLOWQUANT_FACTOR_PROFILE` | AI 个股分析的因子画像。后台每 10 分钟检查一次，数据任务进行中或每日更新等待重试时暂缓。最新交易日或日线、估值与换手率、财报、分红送转数据文件发生变化时重新计算，结果保存在 `data/runtime/factor_profiles`。填 `off` 关闭预计算，分析时仍可按需计算。 |
 | `FELLOWQUANT_COMPUTE_SLOTS` / `_PER_USER` / `_TIMEOUT` / `_CACHE` | 耗时计算（回测、参数验证、因子评估与组合研究）的限制：全站同时最多几件（默认 CPU 核数的一半，2 到 4）、每人同时几件（默认 1）、一件最多多少秒（默认 600）、记住多少份因子研究结果（默认 64） |
 | `FELLOWQUANT_FACTOR_JOB_TIMEOUT` | 后台单因子评估任务的运行秒数上限（默认取 1800 秒和 `FELLOWQUANT_COMPUTE_TIMEOUT` 中较大者）。排队等待不计入运行时间。 |
 | `FELLOWQUANT_BACKTEST_JOB_TIMEOUT` | 后台策略回测、规则策略回测和条件选股历史检验的运行秒数上限（默认取 1800 秒和 `FELLOWQUANT_COMPUTE_TIMEOUT` 中较大者）。排队等待不计入运行时间。 |

@@ -17,6 +17,7 @@ and index lists in force on the day.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import threading
@@ -28,7 +29,9 @@ import pandas as pd
 
 from quant_platform.core.files import replace_file
 from quant_platform.data.extras import extra_columns
+from quant_platform.data.fundamentals import FUNDAMENTALS_TABLE
 from quant_platform.data.index_constituents import INDEX_UNIVERSES, stored_lists
+from quant_platform.data.indicators import INDICATOR_TABLE
 from quant_platform.data.industry import EXPOSURES_TABLE
 
 logger = logging.getLogger(__name__)
@@ -251,9 +254,26 @@ def _data_stamp(root: Path) -> str:
     return f"{len(files)}:{max((f.stat().st_mtime_ns for f in files), default=0)}"
 
 
+def _factor_stamp(root: Path) -> str:
+    """Only the tables used by compute_cross_section, including year partitions."""
+
+    if not (root / "daily_bars").is_dir() and not (root / "daily_bars.parquet").is_file():
+        return _data_stamp(root)  # 非标准仓库仍按整个目录判定
+    stamp = hashlib.blake2b(digest_size=16)
+    for name in ("daily_bars", INDICATOR_TABLE, FUNDAMENTALS_TABLE, "corporate_actions"):
+        flat = root / f"{name}.parquet"
+        files = sorted((root / name).rglob("*.parquet"))
+        if flat.is_file():
+            files.append(flat)
+        for path in files:
+            stat = path.stat()
+            stamp.update(f"{path.relative_to(root).as_posix()}:{stat.st_mtime_ns}:{stat.st_size}\n".encode())
+    return stamp.hexdigest()
+
+
 def _key(repository: Any, trade_ts: pd.Timestamp) -> tuple:
     root = getattr(repository, "root", None)
-    return (str(root or id(repository)), pd.Timestamp(trade_ts).normalize(), _data_stamp(root) if root else "")
+    return (str(root or id(repository)), pd.Timestamp(trade_ts).normalize(), _factor_stamp(Path(root)) if root else "")
 
 
 def _stored_path(key: tuple) -> Path | None:
@@ -315,7 +335,10 @@ def known_cross_section(repository: Any, trade_ts: pd.Timestamp, *, exact: bool 
     example before a later report download): while a data job keeps rewriting files, a profile
     can still be shown instead of waiting forever."""
 
-    key = _key(repository, trade_ts)
+    return _known_cross_section(_key(repository, trade_ts), exact=exact)
+
+
+def _known_cross_section(key: tuple, *, exact: bool) -> pd.DataFrame | None:
     with _FACTOR_LOCK:
         if key in _FACTOR_CACHE:
             _FACTOR_CACHE.move_to_end(key)
@@ -343,10 +366,12 @@ def ensure_cross_section(repository: Any, trade_ts: pd.Timestamp, *, background:
     """The day's factor values; computes them when missing, in a background thread by default
     (then returns None, and a later call finds them). Only one computation per day runs at a time."""
 
-    table = known_cross_section(repository, trade_ts, exact=exact)
+    key = _key(repository, trade_ts)
+    table = _known_cross_section(key, exact=exact)
     if table is not None:
         return table
-    key = _key(repository, trade_ts)
+    # 同一仓库同一天只允许一个计算任务，数据版本变化后由下次预计算刷新。
+    pending_key = key[:2]
 
     def work() -> pd.DataFrame | None:
         try:
@@ -366,12 +391,15 @@ def ensure_cross_section(repository: Any, trade_ts: pd.Timestamp, *, background:
             return None
         finally:
             with _FACTOR_LOCK:
-                _PENDING.discard(key)
+                _PENDING.discard(pending_key)
 
     with _FACTOR_LOCK:
-        if key in _PENDING:
+        # 读取磁盘缓存期间另一个线程可能已经完成。
+        if key in _FACTOR_CACHE:
+            return _FACTOR_CACHE[key]
+        if pending_key in _PENDING:
             return None
-        _PENDING.add(key)
+        _PENDING.add(pending_key)
     if not background or not COMPUTE_IN_BACKGROUND:
         return work()
     threading.Thread(target=work, name="factor-profile", daemon=True).start()
